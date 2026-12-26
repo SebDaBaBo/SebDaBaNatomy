@@ -1,0 +1,11 @@
+{
+  "name": "anatomy-trainer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Learn organs, bones and muscles in English and German on a 3D body",
+  "scripts": {
+    "start": "node tools/serve.mjs 8080",
+    "test": "node --test test/unit.test.mjs && node test/e2e.mjs",
+    "build": "node tools/build.mjs"
+  }
+}

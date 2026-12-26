@@ -1,0 +1,54 @@
+import test from "node:test"; import assert from "node:assert/strict"; import { readFileSync, statSync } from "node:fs"; import { createRequire } from "node:module";
+const require = createRequire(import.meta.url), { PARTS, GROUPS } = require("../docs/parts.js"), L = require("../docs/logic.js");
+const meshes = JSON.parse(readFileSync(new URL("../docs/meshes.json", import.meta.url))), byId = Object.fromEntries(PARTS.map((p) => [p.id, p])), DAY = 864e5;
+const seeded = (s = 1) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+
+test("content: every part is complete, unique and has a mesh in its own system", () => {
+  const ids = new Set(); for (const p of PARTS) {
+    assert(!ids.has(p.id), p.id); ids.add(p.id); assert(GROUPS[p.grp] && [1, 2].includes(p.lvl) && "mfnp".includes(p.g), p.id);
+    for (const l of ["en", "de"]) { assert(p.name[l] && /^\p{Lu}/u.test(p.name[l]), `${p.id} ${l}`); assert(/[.!]$/.test(p.fact[l]) && p.fact[l].length > 20, `${p.id} fact ${l}`); }
+    assert(meshes.some((m) => m.part === p.id && m.sys === p.sys), `mesh ${p.id}`);
+  }
+  for (const m of meshes) assert(ids.has(m.part) || m.sys.startsWith("ctx-"), m.part);
+  for (const l of ["en", "de"]) for (const sys of ["organ", "bone", "muscle"]) { const n = PARTS.filter((p) => p.sys === sys).map((p) => p.name[l]); assert.equal(new Set(n).size, n.length, `${sys} ${l}`); }
+});
+test("content: mesh indices stay in range and both sides exist for paired parts", () => {
+  for (const m of meshes) { const b = Buffer.from(m.f, "base64"), a = m.wide ? new Uint32Array(b.buffer, b.byteOffset, m.nf * 3) : new Uint16Array(new Uint8Array(b).buffer); assert.equal(a.length, m.nf * 3); assert(a.every((i) => i < m.nv), m.part); }
+  for (const id of ["kidney", "lung", "femur", "scapula", "biceps", "deltoid", "gastrocnemius"]) assert.deepEqual(meshes.filter((m) => m.part === id).map((m) => m.side).sort(), ["l", "r"], id);
+});
+test("German articles inflect the adjective", () => {
+  const de = (id) => L.withArticle(byId[id], "de");
+  assert.equal(de("pectoralismajor"), "der große Brustmuskel"); assert.equal(de("externaloblique"), "der äußere schräge Bauchmuskel"); assert.equal(de("liver"), "die Leber"); assert.equal(de("ribs"), "die Rippen"); assert.equal(de("heart"), "das Herz"); assert.equal(de("iliopsoas"), "der Lenden-Darmbein-Muskel"); assert.equal(L.withArticle(byId.liver, "en"), "Liver");
+  for (const p of PARTS) assert(!/ \p{Ll}+er \p{Lu}/u.test(de(p.id)), de(p.id));
+});
+test("typing: own names, articles, umlaut spellings and synonyms count", () => {
+  for (const p of PARTS) for (const l of ["en", "de"]) for (const s of [p.name[l], p.name[l].toUpperCase(), L.withArticle(p, l), "the " + p.name[l], ...p.alt[l], p.la]) assert.equal(L.check(s, p, l, PARTS), "exact", `${p.id} ${l} ${s}`);
+  const ok = (s, id, l) => assert.notEqual(L.check(s, byId[id], l, PARTS), "wrong", s), no = (s, id, l) => assert.equal(L.check(s, byId[id], l, PARTS), "wrong", s);
+  ok("Dünndarm", "smallintestine", "de"); ok("duenndarm", "smallintestine", "de"); ok("Dunndarm", "smallintestine", "de"); ok("fussknochen" && "Fußwurzelknochen", "tarsals", "de"); ok("mittelfussknochen", "metatarsals", "de"); ok("oesophagus", "esophagus", "en"); ok("shoulderblade", "scapula", "en"); ok("grosser brustmuskel", "pectoralismajor", "de"); ok("stomache", "stomach", "en");
+  no("", "liver", "en"); no("   ", "liver", "en"); no("Lunge", "liver", "de"); no("Dickdarm", "smallintestine", "de"); no("pectoralis minor", "pectoralismajor", "en"); no("kleiner Brustmuskel", "pectoralismajor", "de"); no("Speiche", "ulna", "de"); no("quadriceps", "rectusfemoris", "en"); no("metacarpal bones", "metatarsals", "en"); no("Mittelhandknochen", "metatarsals", "de"); no("semitendinosus", "semimembranosus", "en");
+});
+test("typing: no part ever accepts the name of another", () => {
+  for (const l of ["en", "de"]) for (const p of PARTS) for (const q of PARTS) if (p !== q) for (const s of [q.name[l], q.la]) if (!L.answers(p, l).includes(L.norm(s))) assert.equal(L.check(s, p, l, PARTS), "wrong", `${s} accepted for ${p.id}`);
+});
+test("typing: one wrong letter is forgiven in long names", () => {
+  let n = 0, hit = 0; for (const p of PARTS) for (const l of ["en", "de"]) if (L.norm(p.name[l]).length > 7) { n++; const s = p.name[l]; hit += L.check(s.slice(0, 4) + "x" + s.slice(5), p, l, PARTS) !== "wrong"; } assert(hit / n > 0.97, `${hit}/${n}`);
+});
+test("rounds: basics first, then what is due, weakest first, no repeats", () => {
+  const bones = PARTS.filter((p) => p.sys === "bone"), now = 1e12; const a = L.round(bones, {}, "en", 10, now, seeded());
+  assert.equal(new Set(a).size, 10); assert(a.every((id) => byId[id].lvl === 1 && byId[id].sys === "bone"));
+  let pr = {}; for (const id of ["femur", "tibia", "ulna"]) pr = L.grade(pr, "en", id, true, now - 5 * DAY); pr = L.grade(pr, "en", "skull", true, now); pr["en:ribs"] = { b: 5, t: now - DAY, n: 9 };
+  const b = L.round(bones, pr, "en", 10, now, seeded(5)); for (const id of ["femur", "tibia", "ulna"]) assert(b.includes(id), id); assert(!b.includes("ribs"));
+  assert.equal(L.round(bones.slice(0, 4), {}, "de", 10, now).length, 4); assert(!L.round(bones, pr, "de", 10, now, seeded()).some((id) => !byId[id]));
+});
+test("progress: boxes go up, fall by two, stay per language and merge by newest answer", () => {
+  let p = {}; for (let i = 0; i < 7; i++) p = L.grade(p, "de", "liver", true, i); assert.equal(L.rec(p, "de", "liver").b, 5); assert(L.isKnown(p, "de", "liver")); assert(!L.isKnown(p, "en", "liver"));
+  p = L.grade(p, "de", "liver", false, 9); assert.equal(L.rec(p, "de", "liver").b, 3); assert.equal(L.grade({}, "en", "x", false, 1)["en:x"].b, 0);
+  const m = L.merge({ a: { b: 1, t: 5, n: 1 }, c: { b: 2, t: 1, n: 1 } }, { a: { b: 4, t: 2, n: 1 }, c: { b: 3, t: 8, n: 2 }, d: { b: 99, t: 8 }, e: null }); assert.deepEqual([m.a.b, m.c.b, m.d, m.e], [1, 3, undefined, undefined]);
+});
+test("choices: four different names from the same system, the right one among them", () => {
+  const r = seeded(3); for (const p of PARTS) for (const l of ["en", "de"]) { const o = L.options(p, PARTS, l, r); assert.equal(new Set(o.map((i) => byId[i].name[l])).size, 4); assert(o.includes(p.id) && o.every((i) => byId[i].sys === p.sys)); }
+  assert.deepEqual([0, 1, 2, 3, 5].map((b) => L.kind("auto", b)), ["name", "find", "translate", "write", "write"]); assert.equal(L.kind("find", 0), "find");
+});
+test("loading bar matches the real download size", () => {
+  const said = +readFileSync(new URL("../docs/app.js", import.meta.url), "utf8").match(/MESH_BYTES = (\d+)/)[1], real = statSync(new URL("../docs/meshes.json", import.meta.url)).size; assert(Math.abs(said / real - 1) < 0.02, `${said} vs ${real}`);
+});
