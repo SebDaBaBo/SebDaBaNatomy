@@ -1,12 +1,15 @@
 {
-const MESH_BYTES = 3713000, KEY = "anatomy-trainer-v1", SYS = ["organ", "bone", "muscle"], HASH = { organ: "organs", bone: "bones", muscle: "muscles" };
+const BODY = { m: ["meshes.json", 3706078], f: ["meshes-female.json", 4630135] };
+const KEY = "anatomy-trainer-v1", SYS = ["organ", "bone", "muscle"], HASH = { organ: "organs", bone: "bones", muscle: "muscles" };
 const T = {
   title: ["Anatomy", "Anatomie"], organ: ["Organs", "Organe"], bone: ["Bones", "Knochen"], muscle: ["Muscles", "Muskeln"],
   loading: ["Loading the 3D body", "Das 3D-Modell wird geladen"], nogl: ["This browser cannot show the 3D body (WebGL is off). The list and the translation quiz still work.", "Dieser Browser kann das 3D-Modell nicht zeigen (WebGL ist aus). Liste und Übersetzungsquiz funktionieren trotzdem."],
   failed: ["The 3D body did not load. Check your connection and reload the page.", "Das 3D-Modell wurde nicht geladen. Prüfe die Verbindung und lade die Seite neu."],
   front: ["Front", "Vorn"], back: ["Back", "Hinten"], surface: ["Surface", "Außen"], deep: ["Deep", "Tief"], labels: ["Labels", "Namen"], zoomin: ["Zoom in", "Vergrößern"], zoomout: ["Zoom out", "Verkleinern"],
   unhide: ["Show hidden", "Alle zeigen"], explore: ["Explore", "Erkunden"], quiz: ["Quiz", "Quiz"], search: ["Search in English or German", "Auf Deutsch oder Englisch suchen"], none: ["No part matches that search.", "Kein Körperteil passt zu dieser Suche."],
-  note: ["The scanned body is male, so the uterus and ovaries are not shown. A learning aid, not medical advice.", "Der gescannte Körper ist männlich, Gebärmutter und Eierstöcke fehlen daher. Eine Lernhilfe, kein medizinischer Rat."],
+  body: ["Body", "Körper"], f: ["Woman", "Frau"], m: ["Man", "Mann"],
+  notem: ["This body is a scan of a man. A learning aid, not medical advice.", "Dieser Körper ist der Scan eines Mannes. Eine Lernhilfe, kein medizinischer Rat."],
+  notef: ["Her organs, pelvis and leg bones are modelled from scans of a real woman. The other bones, the muscles, brain, eyes, stomach, esophagus, gallbladder and adrenal glands come from the man's scan, fitted to her proportions. The vagina and vulva are missing because the source has no model of them. A learning aid, not medical advice.", "Ihre Organe, Becken- und Beinknochen sind nach Scans einer echten Frau modelliert. Die übrigen Knochen, Muskeln, Gehirn, Augen, Magen, Speiseröhre, Gallenblase und Nebennieren stammen aus dem Scan des Mannes und sind an ihre Proportionen angepasst. Vagina und Vulva fehlen, weil die Quelle kein Modell davon enthält. Eine Lernhilfe, kein medizinischer Rat."],
   canvas: ["3D model of the body. Drag to turn, scroll or pinch to zoom, tap a part to see its name.", "3D-Modell des Körpers. Ziehen zum Drehen, scrollen oder zwei Finger zum Zoomen, antippen für den Namen."],
   latin: ["Latin", "Latein"], hide: ["Hide part", "Ausblenden"], close: ["Close", "Schließen"], prev: ["Previous part", "Vorheriger Körperteil"], next: ["Next part", "Nächster Körperteil"], hear: ["Hear it in", "Anhören auf"], en: ["English", "Englisch"], de: ["German", "Deutsch"],
   setup: ["Practise", "Üben"], how: ["How do you want to practise?", "Wie möchtest du üben?"],
@@ -30,16 +33,16 @@ const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
 const kept = read(), t = (k) => T[k][S.lang === "de" ? 1 : 0], other = () => (S.lang === "de" ? "en" : "de"), full = (p, l = S.lang) => Logic.withArticle(p, l);
 
 /* S is plain JSON so that a new version of the page can pick up where this one was */
-let S = { lang: /^de/.test(navigator.language) ? "de" : "en", sys: "organ", mode: "explore", sel: null, labels: null, deep: false, qtype: "auto", scope: "sys", Q: null, ...kept.prefs };
+let S = { lang: /^de/.test(navigator.language) ? "de" : "en", sex: "m", sys: "organ", mode: "explore", sel: null, labels: null, deep: false, qtype: "auto", scope: "sys", Q: null, ...kept.prefs };
 let progress = kept.progress || {}, V = null, tts = null, store = null, confirming = false, saveTimer;
-if (!["en", "de"].includes(S.lang)) S.lang = "en"; if (!SYS.includes(S.sys)) S.sys = "organ";
+if (!["en", "de"].includes(S.lang)) S.lang = "en"; if (!BODY[S.sex]) S.sex = "m"; if (!SYS.includes(S.sys)) S.sys = "organ";
 
 function save(remote) {
-  const { lang, sys, labels, qtype, scope } = S;
-  try { localStorage.setItem(KEY, JSON.stringify({ prefs: { lang, sys, labels, qtype, scope }, progress })); } catch {}
+  const { lang, sex, sys, labels, qtype, scope } = S;
+  try { localStorage.setItem(KEY, JSON.stringify({ prefs: { lang, sex, sys, labels, qtype, scope }, progress })); } catch {}
   if (remote && store) { clearTimeout(saveTimer); saveTimer = setTimeout(() => store.set({ progress }).catch(() => {}), 1200); }
 }
-const pool = (sys = S.sys) => PARTS.filter((p) => p.sys === sys);
+const here = (p) => !p.sex || p.sex === S.sex, body = () => PARTS.filter(here), pool = (sys = S.sys) => body().filter((p) => p.sys === sys);
 const say = (s) => { $("#live").textContent = s; };
 
 // ---------------------------------------------------------------- speech
@@ -78,7 +81,7 @@ function drawLabels() {
   clearLabels(); if (!V || !V.meshes.length) return;
   const q = S.mode === "quiz", show = q ? (S.Q?.ans ? S.Q.queue[S.Q.i] : null) : S.sel, every = labelled() && !(show && V.ghost);
   if (!every && !show) return;
-  const W = V.w, H = V.h, step = 24, top = 8, bottom = H - 66, room = Math.max(1, Math.floor((bottom - top) / step));
+  const W = V.w, H = V.h, step = 24, top = 8, bottom = H - 66, room = Math.max(1, Math.floor((bottom - 60) / step));
   const by = new Map(); for (const a of V.anchors()) if (a.part === show || (every && a.n > 7 && a.y < bottom)) by.set(a.part, [...(by.get(a.part) || []), a]);
   let rows = [...by].map(([id, a]) => { a.sort((x, y) => x.x - y.x); return { id, l: a[0], r: a[a.length - 1], n: a.reduce((s, x) => s + x.n, 0) + (id === show ? 1e9 : 0) }; });
   rows = rows.sort((a, b) => b.n - a.n).slice(0, room * 2).sort((a, b) => a.l.y - b.l.y);
@@ -86,10 +89,10 @@ function drawLabels() {
   const col = { l: [], r: [] }, put = (x, s) => { if (col[s].length >= room) s = s === "l" ? "r" : "l"; col[s].push({ id: x.id, a: x[s] }); }, off = (x) => x.l === x.r && Math.abs(x.l.x - W / 2) > W * 0.03;
   for (const x of rows) if (off(x)) put(x, x.l.x < W / 2 ? "l" : "r");
   for (const x of rows) if (!off(x)) { const near = (s) => col[s].filter((o) => Math.abs(o.a.y - x[s].y) < 90).length * 3 + col[s].length; put(x, near("l") <= near("r") ? "l" : "r"); }
-  const out = [], lines = [];
+  const topOf = { l: 60, r: top }, out = [], lines = [];
   for (const s of ["l", "r"]) {
-    const c = col[s].sort((a, b) => a.a.y - b.a.y); c.forEach((x, i) => { x.y = Math.max(x.a.y - step / 2, i ? c[i - 1].y + step : top); });
-    for (let i = c.length - 1, lim = bottom - step; i >= 0; i--, lim -= step) { c[i].y = Math.max(top, Math.min(c[i].y, lim)); lim = c[i].y; }
+    const c = col[s].sort((a, b) => a.a.y - b.a.y); c.forEach((x, i) => { x.y = Math.max(x.a.y - step / 2, i ? c[i - 1].y + step : topOf[s]); });
+    for (let i = c.length - 1, lim = bottom - step; i >= 0; i--, lim -= step) { c[i].y = Math.max(topOf[s], Math.min(c[i].y, lim)); lim = c[i].y; }
     for (const x of c) { const on = x.id === show, b = h("button", { type: "button", class: on ? "on" : null, tabindex: -1, style: `top:${x.y}px;${s === "l" ? "left:10px" : "right:10px"}`, onclick: () => S.mode === "explore" && select(x.id) }, byId[x.id].name[S.lang]); out.push(b); lines.push([x, s, b, on]); }
   }
   $("#labels").append(...out);
@@ -122,7 +125,7 @@ function card() {
 const meter = (v) => h("span", { class: "meter" }, h("i", { style: `width:${v * 100}%` }));
 function list() {
   const q = Logic.norm($("#search").value), hit = (p) => !q || ["en", "de"].some((l) => Logic.answers(p, l).some((a) => a.includes(q)));
-  const from = q ? PARTS : pool(), out = [];
+  const from = q ? body() : pool(), out = [];
   for (const [g, [sys, en, de]] of Object.entries(GROUPS)) {
     const ps = from.filter((p) => p.grp === g && hit(p)); if (!ps.length) continue;
     out.push(h("h3", {}, q ? `${t(sys)}: ${S.lang === "de" ? de : en}` : S.lang === "de" ? de : en), ...ps.map((p) => h("button", { class: "item", type: "button", "data-id": p.id, "aria-current": p.id === S.sel ? "true" : null, onclick: () => select(p.id) },
@@ -133,14 +136,14 @@ function list() {
 
 // ---------------------------------------------------------------- quiz
 function begin(ids) {
-  const from = S.scope === "all" ? PARTS : pool(); confirming = false;
+  const from = S.scope === "all" ? body() : pool(); confirming = false;
   S.Q = { queue: ids || Logic.round(from, progress, S.lang, 10, Date.now()), i: -1, log: [], ans: null, lang: S.lang }; if (V) V.hidden = new Set(); ask();
 }
 function ask() {
   const Q = S.Q; Q.i++; Q.ans = null; if (Q.i >= Q.queue.length) { Q.over = true; S.deep = false; overview(); return render(); }
   const p = byId[Q.queue[Q.i]]; let k = Logic.kind(S.qtype, Logic.rec(progress, S.lang, p.id).b), at;
   if (!V) k = "translate"; else if (k === "translate" && p.name.en === p.name.de) k = "name"; else if (k === "find" && !(at = findable(p.id))) k = "name";
-  Q.kind = k; Q.opts = k === "name" || k === "translate" ? Logic.options(p, PARTS, S.lang) : null; S.deep = false; stageQuestion(at); render();
+  Q.kind = k; Q.opts = k === "name" || k === "translate" ? Logic.options(p, body(), S.lang) : null; S.deep = false; stageQuestion(at); render();
   if (k === "write") $("#answer")?.focus();
 }
 function stageQuestion(at) {
@@ -193,7 +196,8 @@ function quiz() {
 // ---------------------------------------------------------------- page
 function render() {
   const de = S.lang === "de", Q = S.mode === "quiz"; document.documentElement.lang = S.lang;
-  for (const e of document.querySelectorAll("[data-t]")) e.textContent = t(e.dataset.t);
+  $("#note").dataset.t = "note" + S.sex; for (const e of document.querySelectorAll("[data-t]")) e.textContent = t(e.dataset.t);
+  $("#sexes").setAttribute("aria-label", t("body")); $("#sexes").hidden = Q && S.Q && !S.Q.over; document.querySelectorAll("#sexes button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.sex === S.sex)));
   for (const e of document.querySelectorAll("[data-a]")) { e.setAttribute("aria-label", t(e.dataset.a)); e.title = t(e.dataset.a); }
   const on = (e, v) => e.setAttribute("aria-pressed", String(!!v));
   document.querySelectorAll("#systems button").forEach((b) => { b.textContent = t(b.dataset.sys); on(b, b.dataset.sys === S.sys); }); document.querySelectorAll("#langs button").forEach((b) => on(b, b.dataset.lang === S.lang));
@@ -210,8 +214,9 @@ function tab(mode) { if (S.mode === mode) return; S.mode = mode; S.sel = null; i
 $("#systems").append(...SYS.map((s) => h("button", { type: "button", "data-sys": s, onclick: () => system(s) })));
 $("#langs").onclick = (e) => {
   const l = e.target.dataset.lang; if (!l || l === S.lang) return; S.lang = l;
-  const Q = S.Q; if (Q && !Q.over && !Q.ans && Q.opts) Q.opts = Logic.options(byId[Q.queue[Q.i]], PARTS, l); save(); render();
+  const Q = S.Q; if (Q && !Q.over && !Q.ans && Q.opts) Q.opts = Logic.options(byId[Q.queue[Q.i]], body(), l); save(); render();
 };
+$("#sexes").onclick = (e) => change(e.target.dataset.sex);
 $("#tab-explore").onclick = () => tab("explore"); $("#tab-quiz").onclick = () => tab("quiz"); $("#search").oninput = list;
 $("#front").onclick = () => { V.fly({ ...(V.anim ? V.goal : V.view), yaw: 0, pitch: 0.03 }); sideButtons(); }; $("#back").onclick = () => { V.fly({ ...(V.anim ? V.goal : V.view), yaw: Math.PI, pitch: 0.03 }); sideButtons(); };
 $("#in").onclick = () => V.zoom(0.8); $("#out").onclick = () => V.zoom(1.25);
@@ -225,19 +230,29 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("hashchange", () => { const s = SYS.find((x) => "#" + HASH[x] === location.hash); if (s && s !== S.sys) system(s); });
 
-async function meshes() {
-  if (window.MESHES) return window.MESHES;
-  const r = await fetch("meshes.json"); if (!r.ok) throw Error(r.status); if (!r.body) return r.json();
-  const rd = r.body.getReader(), bits = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; bits.push(value); n += value.length; $("#bar").value = Math.min(1, n / MESH_BYTES); }
+const loaded = {};
+async function fetchBody(sex) {
+  if (window.MESHES?.[sex]) return window.MESHES[sex];
+  const [file, bytes] = BODY[sex], r = await fetch(file); if (!r.ok) throw Error(r.status); if (!r.body) return r.json();
+  const rd = r.body.getReader(), bits = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; bits.push(value); n += value.length; $("#bar").value = Math.min(1, n / bytes); }
   return JSON.parse(await new Blob(bits).text());
+}
+const meshes = (sex) => (loaded[sex] ||= fetchBody(sex).catch((e) => { delete loaded[sex]; throw e; }));
+function curtain(k) { const l = $("#load"); l.hidden = !k; if (k) { $("#load p").dataset.t = k; $("#load p").textContent = t(k); $("#bar").hidden = k !== "loading"; $("#bar").value = 0; } }
+/* swap the body; what is selected stays selected if the other body has it */
+async function change(sex) {
+  if (sex === S.sex || !BODY[sex]) return; const before = S.sex; S.sex = sex; if (S.sel && !here(byId[S.sel])) S.sel = null; if (S.Q) S.Q = null; render(); save(); if (!V) return;
+  const v = V, slow = setTimeout(() => curtain("loading"), 120); let rows; clearLabels();
+  try { rows = await meshes(sex); } catch (e) { console.error("3D body", e); if (S.sex === sex) { S.sex = before; save(); render(); } say(t("failed")); return; } finally { clearTimeout(slow); curtain(null); }
+  if (S.sex !== sex) return; v.hidden = new Set(); v.marks = {}; v.load(rows); if (S.sel) reveal(S.sel); else overview(); render();
 }
 async function start(old) {
   if (old && old.lang) S = { ...S, ...old };
   const s = SYS.find((x) => "#" + HASH[x] === location.hash); if (s && !old?.lang) S.sys = s;
-  render(); let v; const stop = (k) => { $("#load p").dataset.t = k; $("#bar").hidden = true; render(); };
+  render(); let v; const stop = (k) => curtain(k);
   try { v = new Viewer($("#body3d"), PARTS); } catch (e) { console.warn("WebGL", e); return stop("nogl"); }
-  try { v.load(await meshes()); } catch (e) { console.error("3D body", e); return stop("failed"); }
-  $("#load").hidden = true; V = v; window.viewer = v;
+  try { let sex; do { sex = S.sex; const rows = await meshes(sex); if (sex === S.sex) v.load(rows); } while (sex !== S.sex); } catch (e) { console.error("3D body", e); return stop("failed"); }
+  curtain(null); V = v; window.viewer = v;
   V.onsettle = () => { drawLabels(); sideButtons(); }; V.onmove = clearLabels;
   V.onpick = (id) => { if (S.mode === "quiz") { if (id && S.Q?.kind === "find" && !S.Q.ans) answer(id); } else select(id); };
   V.onhover = (id, x, y) => { const tip = $("#tip"), quiet = !id || S.mode === "quiz" || id === S.sel; tip.hidden = quiet; $("#body3d").style.cursor = id ? "pointer" : ""; if (!quiet) { tip.textContent = byId[id].name[S.lang]; tip.style.left = Math.min(x, V.w - tip.offsetWidth - 20) + "px"; tip.style.top = Math.max(y, 40) + "px"; } };

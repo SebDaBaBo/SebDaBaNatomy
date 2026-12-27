@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Anatomy trainer</title>
-<meta name="claude:search" content="An interactive 3D anatomy atlas and quiz for learning the organs, bones and muscles of the human body in English and German. Turn, zoom and tap a real anatomical model on a surgical-teal stage, hear each name, then practise by naming, finding, translating or writing. Also known as a body parts trainer, Anatomie-Trainer, or vocabulary flashcards for anatomy.">
+<meta name="claude:search" content="An interactive 3D anatomy atlas and quiz for learning the organs, bones and muscles of the female and male human body in English and German. Turn, zoom and tap a real anatomical model on a surgical-teal stage, hear each name, then practise by naming, finding, translating or writing. Also known as a body parts trainer, Anatomie-Trainer, or vocabulary flashcards for anatomy.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:ital,wght@0,400;0,500;0,600;1,400&display=swap">
@@ -27,6 +27,7 @@
     <div id="labels"></div>
     <div id="tip" hidden></div>
     <div id="load"><p data-t="loading">Loading the 3D body</p><progress id="bar" max="1" value="0"></progress></div>
+    <div class="seg" id="sexes" role="group"><button data-sex="f" data-t="f">Woman</button><button data-sex="m" data-t="m">Man</button></div>
     <div id="controls">
       <div class="seg" id="sides"><button id="front" data-t="front">Front</button><button id="back" data-t="back">Back</button></div>
       <div class="seg zoom"><button id="out" data-a="zoomout">−</button><button id="in" data-a="zoomin">+</button></div>
@@ -43,8 +44,8 @@
         <input id="search" type="search" autocomplete="off" spellcheck="false">
         <div id="list"></div>
         <footer>
-          <p data-t="note"></p>
-          <p lang="en">3D model: BodyParts3D, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC Attribution-Share Alike 2.1 Japan</a>; simplified and regrouped here, same licence.</p>
+          <p id="note"></p>
+          <p lang="en">3D model: BodyParts3D, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC Attribution-Share Alike 2.1 Japan</a>; simplified and regrouped here, same licence. The woman's organs, pelvis and leg bones: <a href="https://humanatlas.io/3d-reference-library">Human Reference Atlas 3D library</a> by Kristen Browne, Heidi Schlehlein and colleagues (HuBMAP), from the Visible Human Female of the US National Library of Medicine, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, simplified and regrouped.</p>
         </footer>
       </div>
     </section>

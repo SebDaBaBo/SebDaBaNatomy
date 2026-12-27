@@ -1,5 +1,5 @@
 /* What the app teaches. One line per part:
-   id | group | level (1 basics, 2 more) | s = surface only, i = deep only | English | German | m f n p(lural) | Latin | English synonyms | German synonyms | fact EN | fact DE */
+   id | group | level (1 basics, 2 more) | s = surface only, i = deep only, f = only the woman, m = only the man | English | German | m f n p(lural) | Latin | English synonyms | German synonyms | fact EN | fact DE */
 const GROUPS = {
   nerve: ["organ", "Brain and senses", "Gehirn und Sinne"],
   breath: ["organ", "Breathing", "Atmung"],
@@ -25,7 +25,7 @@ cerebrum|nerve|1||Cerebrum|Großhirn|n|Cerebrum|brain|Gehirn;Hirn|The largest pa
 cerebellum|nerve|1||Cerebellum|Kleinhirn|n|Cerebellum|little brain||Fine-tunes movement, balance and posture.|Stimmt Bewegungen, Gleichgewicht und Haltung fein ab.
 brainstem|nerve|2||Brainstem|Hirnstamm|m|Truncus encephali|brain stem|Stammhirn|Links brain and spinal cord and controls breathing and heartbeat.|Verbindet Gehirn und Rückenmark und steuert Atmung und Herzschlag.
 eye|nerve|1||Eye|Auge|n|Oculus|eyeball|Augapfel|Bundles light onto the retina, which turns it into nerve signals.|Bündelt Licht auf der Netzhaut, die daraus Nervensignale macht.
-larynx|breath|2||Larynx|Kehlkopf|m|Larynx|voice box;voicebox|Larynx|Holds the vocal folds. The model shows its largest part, the thyroid cartilage with the Adam's apple.|Trägt die Stimmlippen. Das Modell zeigt den größten Teil, den Schildknorpel mit dem Adamsapfel.
+larynx|breath|2||Larynx|Kehlkopf|m|Larynx|voice box;voicebox|Larynx|Holds the vocal folds. Its largest part is the thyroid cartilage, the Adam's apple.|Trägt die Stimmlippen. Sein größter Teil ist der Schildknorpel, der Adamsapfel.
 trachea|breath|1||Trachea|Luftröhre|f|Trachea|windpipe||Carries air from the larynx to the bronchi. Rings of cartilage keep it open.|Leitet Luft vom Kehlkopf zu den Bronchien. Knorpelspangen halten sie offen.
 bronchi|breath|2|i|Bronchi|Bronchien|p|Bronchi|bronchus;bronchial tubes|Bronchus;Bronchie|Branch out like a tree and spread the air through the lungs.|Verzweigen sich wie ein Baum und verteilen die Luft in der Lunge.
 lung|breath|1|s|Lung|Lunge|f|Pulmo|lungs|Lungen;Lungenflügel|Takes up oxygen and gives off carbon dioxide. Three lobes on the right, two on the left.|Nimmt Sauerstoff auf und gibt Kohlendioxid ab. Rechts drei Lappen, links zwei.
@@ -48,8 +48,13 @@ kidney|uro|1||Kidney|Niere|f|Ren|kidneys|Nieren|Filters the blood, makes urine a
 adrenal|uro|2||Adrenal gland|Nebenniere|f|Glandula suprarenalis|adrenal;adrenals;suprarenal gland|Nebennieren|Sits on top of the kidney and makes adrenaline and cortisol.|Sitzt auf der Niere und bildet Adrenalin und Cortisol.
 ureter|uro|2||Ureter|Harnleiter|m|Ureter|ureters|Ureter|A thin tube that moves urine from the kidney to the bladder.|Ein dünner Schlauch, der den Urin von der Niere zur Harnblase leitet.
 bladder|uro|1||Bladder|Harnblase|f|Vesica urinaria|urinary bladder|Blase|Stores urine. It stretches as it fills.|Speichert den Urin und dehnt sich beim Füllen aus.
-prostate|uro|2||Prostate|Prostata|f|Prostata|prostate gland|Vorsteherdrüse|A gland below the male bladder that adds fluid to semen.|Eine Drüse unter der männlichen Harnblase, die einen Teil der Samenflüssigkeit bildet.
-testis|uro|2||Testicle|Hoden|m|Testis|testis;testes;testicles||Makes sperm and the hormone testosterone.|Bildet Spermien und das Hormon Testosteron.
+prostate|uro|2|m|Prostate|Prostata|f|Prostata|prostate gland|Vorsteherdrüse|A gland below the male bladder that adds fluid to semen.|Eine Drüse unter der männlichen Harnblase, die einen Teil der Samenflüssigkeit bildet.
+uterus|uro|1|f|Uterus|Gebärmutter|f|Uterus|womb|Uterus|A hollow muscle the size of a pear, where a baby grows during pregnancy.|Ein Hohlmuskel, etwa so groß wie eine Birne. Hier wächst in der Schwangerschaft das Kind.
+ovary|uro|1|f|Ovary|Eierstock|m|Ovarium|ovaries|Eierstöcke;Ovar|Stores the egg cells and makes the hormones oestrogen and progesterone.|Enthält die Eizellen und bildet die Hormone Östrogen und Progesteron.
+tube|uro|2|f|Fallopian tube|Eileiter|m|Tuba uterina|uterine tube;fallopian tubes;oviduct|Tube|Carries the egg cell from the ovary to the uterus. Fertilisation usually happens here.|Leitet die Eizelle vom Eierstock zur Gebärmutter. Hier findet meist die Befruchtung statt.
+cervix|uro|2|f|Cervix|Gebärmutterhals|m|Cervix uteri|neck of the uterus|Zervix;Muttermund|The narrow lower end of the uterus. It opens during birth.|Das enge untere Ende der Gebärmutter. Bei der Geburt öffnet es sich.
+breast|uro|1|sf|Mammary gland|Brustdrüse|f|Glandula mammaria|breast;milk gland;mammary glands|Brust;Milchdrüse|Its lobes make milk after birth, and ducts carry it to the nipple.|Ihre Lappen bilden nach der Geburt Milch, die durch Gänge zur Brustwarze fließt.
+testis|uro|2|m|Testicle|Hoden|m|Testis|testis;testes;testicles||Makes sperm and the hormone testosterone.|Bildet Spermien und das Hormon Testosteron.
 
 frontal|skull|1||Frontal bone|Stirnbein|n|Os frontale|forehead bone||Forms the forehead and the roof of the eye sockets.|Bildet die Stirn und das Dach der Augenhöhlen.
 parietal|skull|2||Parietal bone|Scheitelbein|n|Os parietale||Scheitelbeine|A pair of bones forming the top and sides of the skull.|Ein Knochenpaar, das Dach und Seiten des Schädels bildet.
@@ -139,7 +144,7 @@ toeextensors|calf|2||Toe extensors|Zehenstrecker|p|Mm. extensores digitorum et h
 `.trim().split("\n").filter(Boolean).map((line) => {
   const [id, grp, lvl, sup, en, de, g, la, enAlt, deAlt, factEn, factDe] = line.split("|");
   const list = (s) => s.split(";").filter(Boolean);
-  return { id, grp, sys: GROUPS[grp][0], lvl: +lvl, sup: sup === "s", inner: sup === "i", g, la, name: { en, de }, alt: { en: list(enAlt), de: list(deAlt) }, fact: { en: factEn, de: factDe } };
+  return { id, grp, sys: GROUPS[grp][0], lvl: +lvl, sup: sup.includes("s"), inner: sup.includes("i"), sex: /[fm]/.exec(sup)?.[0] || "", g, la, name: { en, de }, alt: { en: list(enAlt), de: list(deAlt) }, fact: { en: factEn, de: factDe } };
 });
 
 if (typeof module !== "undefined") module.exports = { PARTS, GROUPS };

@@ -14,6 +14,7 @@ class Viewer {
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(canvas.parentElement); this.resize();
   }
   load(rows) {
+    for (const m of this.meshes) { m.geometry.dispose(); m.material.dispose(); m.flat.material.dispose(); } this.scene.clear(); this.ids.clear(); this.meshes = [];
     const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer;
     rows.forEach((r, k) => {
       const q = new Uint16Array(bytes(r.v)), pos = new Float32Array(q.length);
@@ -31,7 +32,7 @@ class Viewer {
     const ORGAN = { cerebrum: "#e3a9a0", cerebellum: "#cf8f86", brainstem: "#edc9b0", eye: "#f4f1ea", larynx: "#f0fbfb", trachea: "#eaf6f6", bronchi: "#a5c9d1", lung: "#e8a5a0",
       thymus: "#e6c79a", heart: "#b8322f", aorta: "#d8443c", venacava: "#4a72b8", spleen: "#7d3350", esophagus: "#cf8a72", stomach: "#d99078", liver: "#8a3a2c", gallbladder: "#6f9a4c",
       pancreas: "#e8bd7c", duodenum: "#dba07c", smallintestine: "#e8b096", colon: "#c27c66", appendix: "#a65a4a", rectum: "#a9604f", kidney: "#9c3f38", adrenal: "#e5b355", ureter: "#ecd08a",
-      bladder: "#e6c27a", prostate: "#c98f7f", testis: "#e9cdb8" };
+      bladder: "#e6c27a", uterus: "#d9697a", cervix: "#b84a62", ovary: "#f3e3c3", tube: "#ee9f98", breast: "#f2c9a8", prostate: "#c98f7f", testis: "#e9cdb8" };
     if (ORGAN[r.part]) return new THREE.Color(ORGAN[r.part]);
     let h = 7; for (const c of r.part) h = (h * 31 + c.charCodeAt(0)) % 997;
     const u = (h % 10) / 9, v = (h % 7) / 6;

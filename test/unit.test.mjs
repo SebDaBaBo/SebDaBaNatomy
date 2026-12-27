@@ -1,20 +1,26 @@
 import test from "node:test"; import assert from "node:assert/strict"; import { readFileSync, statSync } from "node:fs"; import { createRequire } from "node:module";
 const require = createRequire(import.meta.url), { PARTS, GROUPS } = require("../docs/parts.js"), L = require("../docs/logic.js");
-const meshes = JSON.parse(readFileSync(new URL("../docs/meshes.json", import.meta.url))), byId = Object.fromEntries(PARTS.map((p) => [p.id, p])), DAY = 864e5;
+const load = (f) => JSON.parse(readFileSync(new URL("../docs/" + f, import.meta.url))), BODIES = { m: load("meshes.json"), f: load("meshes-female.json") }, on = (sex) => PARTS.filter((p) => !p.sex || p.sex === sex), byId = Object.fromEntries(PARTS.map((p) => [p.id, p])), DAY = 864e5;
 const seeded = (s = 1) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
-test("content: every part is complete, unique and has a mesh in its own system", () => {
+test("content: every part is complete, unique and has a mesh in its own system, in every body it belongs to", () => {
   const ids = new Set(); for (const p of PARTS) {
     assert(!ids.has(p.id), p.id); ids.add(p.id); assert(GROUPS[p.grp] && [1, 2].includes(p.lvl) && "mfnp".includes(p.g), p.id);
     for (const l of ["en", "de"]) { assert(p.name[l] && /^\p{Lu}/u.test(p.name[l]), `${p.id} ${l}`); assert(/[.!]$/.test(p.fact[l]) && p.fact[l].length > 20, `${p.id} fact ${l}`); }
-    assert(meshes.some((m) => m.part === p.id && m.sys === p.sys), `mesh ${p.id}`);
+    for (const [sex, meshes] of Object.entries(BODIES)) assert.equal(meshes.some((m) => m.part === p.id && m.sys === p.sys), !p.sex || p.sex === sex, `mesh ${p.id} ${sex}`);
   }
-  for (const m of meshes) assert(ids.has(m.part) || m.sys.startsWith("ctx-"), m.part);
+  for (const m of [...BODIES.m, ...BODIES.f]) assert(ids.has(m.part) || m.sys.startsWith("ctx-"), m.part);
   for (const l of ["en", "de"]) for (const sys of ["organ", "bone", "muscle"]) { const n = PARTS.filter((p) => p.sys === sys).map((p) => p.name[l]); assert.equal(new Set(n).size, n.length, `${sys} ${l}`); }
 });
+test("content: what only one body has", () => {
+  const only = (sex) => PARTS.filter((p) => p.sex === sex).map((p) => p.id).sort(); assert.deepEqual(only("f"), ["breast", "cervix", "ovary", "tube", "uterus"]); assert.deepEqual(only("m"), ["prostate", "testis"]);
+  assert.equal(byId.breast.sup, true, "breast is a surface part"); assert.equal(byId.liver.sex, "");
+});
 test("content: mesh indices stay in range and both sides exist for paired parts", () => {
+  for (const meshes of Object.values(BODIES)) {
   for (const m of meshes) { const b = Buffer.from(m.f, "base64"), a = m.wide ? new Uint32Array(b.buffer, b.byteOffset, m.nf * 3) : new Uint16Array(new Uint8Array(b).buffer); assert.equal(a.length, m.nf * 3); assert(a.every((i) => i < m.nv), m.part); }
-  for (const id of ["kidney", "lung", "femur", "scapula", "biceps", "deltoid", "gastrocnemius"]) assert.deepEqual(meshes.filter((m) => m.part === id).map((m) => m.side).sort(), ["l", "r"], id);
+  for (const id of ["kidney", "lung", "femur", "scapula", "biceps", "deltoid", "gastrocnemius", ...(meshes === BODIES.f ? ["ovary", "tube", "breast"] : ["testis"])]) assert.deepEqual(meshes.filter((m) => m.part === id).map((m) => m.side).sort(), ["l", "r"], id);
+  }
 });
 test("German articles inflect the adjective", () => {
   const de = (id) => L.withArticle(byId[id], "de");
@@ -46,9 +52,9 @@ test("progress: boxes go up, fall by two, stay per language and merge by newest 
   const m = L.merge({ a: { b: 1, t: 5, n: 1 }, c: { b: 2, t: 1, n: 1 } }, { a: { b: 4, t: 2, n: 1 }, c: { b: 3, t: 8, n: 2 }, d: { b: 99, t: 8 }, e: null }); assert.deepEqual([m.a.b, m.c.b, m.d, m.e], [1, 3, undefined, undefined]);
 });
 test("choices: four different names from the same system, the right one among them", () => {
-  const r = seeded(3); for (const p of PARTS) for (const l of ["en", "de"]) { const o = L.options(p, PARTS, l, r); assert.equal(new Set(o.map((i) => byId[i].name[l])).size, 4); assert(o.includes(p.id) && o.every((i) => byId[i].sys === p.sys)); }
+  const r = seeded(3); for (const sex of ["m", "f"]) for (const p of on(sex)) for (const l of ["en", "de"]) { const o = L.options(p, on(sex), l, r); assert(o.every((i) => on(sex).includes(byId[i]))); assert.equal(new Set(o.map((i) => byId[i].name[l])).size, 4); assert(o.includes(p.id) && o.every((i) => byId[i].sys === p.sys)); }
   assert.deepEqual([0, 1, 2, 3, 5].map((b) => L.kind("auto", b)), ["name", "find", "translate", "write", "write"]); assert.equal(L.kind("find", 0), "find");
 });
-test("loading bar matches the real download size", () => {
-  const said = +readFileSync(new URL("../docs/app.js", import.meta.url), "utf8").match(/MESH_BYTES = (\d+)/)[1], real = statSync(new URL("../docs/meshes.json", import.meta.url)).size; assert(Math.abs(said / real - 1) < 0.02, `${said} vs ${real}`);
+test("loading bar matches the real download sizes", () => {
+  const app = readFileSync(new URL("../docs/app.js", import.meta.url), "utf8"); for (const f of ["meshes.json", "meshes-female.json"]) { const said = +app.match(new RegExp(`"${f}", (\\d+)`))[1], real = statSync(new URL("../docs/" + f, import.meta.url)).size; assert(Math.abs(said / real - 1) < 0.02, `${f} ${said} vs ${real}`); }
 });

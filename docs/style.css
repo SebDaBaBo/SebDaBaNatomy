@@ -37,6 +37,7 @@ canvas:active{cursor:grabbing}
 #labels .on{background:var(--mark);color:var(--onMark);font-weight:600}
 #labels .on:hover{background:var(--mark)}
 #tip{position:absolute;pointer-events:none;background:#062123;color:#fff;border-radius:6px;padding:3px 9px;font-size:15px;font-weight:500;white-space:nowrap;transform:translate(14px,-120%)}
+#sexes{position:absolute;left:12px;top:10px;z-index:1}
 #load{position:absolute;inset:0;display:grid;place-content:center;gap:10px;color:var(--onDrape);text-align:center;padding:24px}
 #load p{margin:0;font-size:18px;max-width:36ch}
 progress{appearance:none;width:min(260px,60vw);height:8px;border:0;border-radius:4px;overflow:hidden;background:var(--veil)}

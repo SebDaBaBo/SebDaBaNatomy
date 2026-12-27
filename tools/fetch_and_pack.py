@@ -3,12 +3,13 @@
 usage: python3 tools/fetch_and_pack.py <clone of Kevin-Mattheus-Moerman/BodyParts3D> [triangle budget]
 The clone may be a blobless one (--filter=blob:none): needed files are fetched on demand.
 """
-import base64, json, os, re, struct, subprocess, sys
+import json, os, re, struct, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
 from collections import defaultdict
 from pathlib import Path
-import numpy as np, fast_simplification
+import numpy as np
 from manifest import PARTS
+from meshlib import area, row, simplify, write
 
 repo = Path(sys.argv[1]); budget = int(sys.argv[2]) if len(sys.argv) > 2 else 300_000
 out = Path(__file__).resolve().parent.parent / "docs" / "meshes.json"
@@ -48,21 +49,7 @@ def load(i):
     cache.parent.mkdir(exist_ok=True); np.savez(cache, v=v, f=f)
     return v, f
 
-def area(v, f): return float(np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1).sum() / 2)
-
-def shrink(job):
-    """Quadric edge collapse. The fast version comes first; meshes it cannot reduce enough go through MeshLab's."""
-    i, want = job; v, f = load(i)
-    if len(f) <= want: return i, v, f
-    a, b = fast_simplification.simplify(v, f, target_count=want, agg=5)
-    if len(b) > want * 1.15:
-        import pymeshlab
-        ms = pymeshlab.MeshSet(verbose=False); ms.add_mesh(pymeshlab.Mesh(v.astype(np.float64), f))
-        for name, args in [("meshing_merge_close_vertices", {}), ("meshing_remove_duplicate_faces", {}), ("meshing_repair_non_manifold_edges", {}),
-                           ("meshing_decimation_quadric_edge_collapse", dict(targetfacenum=want, preservenormal=True, preservetopology=False, optimalplacement=True, planarquadric=True, autoclean=True))]:
-            getattr(ms, name)(**args)
-        m = ms.current_mesh(); a, b = m.vertex_matrix().astype(np.float32), m.face_matrix().astype(np.int32)
-    return i, a, b
+def shrink(job): i, want = job; return (i, *simplify(*load(i), want))
 
 pool = ProcessPoolExecutor(os.cpu_count())
 flat = [(key[0], i) for key, members in groups.items() for i in members]
@@ -84,13 +71,9 @@ for (part, side), members in sorted(groups.items()):
     v, f = np.concatenate(V), np.concatenate(F)
     # mm, z up, facing -y  ->  y up, facing +z
     v = np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1)
-    lo, hi = v.min(0), v.max(0); scale = np.maximum(hi - lo, 1e-6)
-    q = np.round((v - lo) / scale * 65535).astype("<u2")
-    wide = len(v) > 65535
-    rows.append(dict(part=part, side=side, sys=PARTS[part][0], lo=[round(float(x), 2) for x in lo], size=[round(float(x), 2) for x in scale],
-                     nv=len(v), nf=len(f), wide=wide, v=base64.b64encode(q.tobytes()).decode(), f=base64.b64encode(f.astype("<u4" if wide else "<u2").tobytes()).decode()))
+    rows.append(row(part, side, PARTS[part][0], v, f))
     tris += len(f)
-out.write_text("[\n" + ",\n".join(json.dumps(r, separators=(",", ":")) for r in rows) + "\n]\n")
+write(out, rows)
 print("packed", len(rows), "meshes,", tris, "triangles,", round(out.stat().st_size / 1e6, 2), "MB")
 lo = np.min([r["lo"] for r in rows], 0); hi = np.max([np.add(r["lo"], r["size"]) for r in rows], 0); print("bounds", lo, hi)
 by = defaultdict(int)

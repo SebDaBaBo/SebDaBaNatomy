@@ -3,10 +3,10 @@ import assert from "node:assert/strict"; import { createRequire } from "node:mod
 let pw; try { pw = createRequire(import.meta.url)("playwright"); } catch { pw = createRequire("/opt/")("playwright"); }
 const server = await serve(0, process.env.DIR), url = `http://127.0.0.1:${server.address().port}/`, only = process.argv.slice(2);
 const browser = await pw.chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-async function open({ width = 1280, height = 800, locale = "en-US", init, hash = "", touch, gl = true } = {}) {
+async function open({ width = 1280, height = 800, locale = "en-US", init, hash = "", touch, gl = true, sex } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, locale, hasTouch: !!touch, reducedMotion: "reduce" }), page = await ctx.newPage(), errors = [];
   page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => m.type() === "error" && !/Failed to load resource/.test(m.text()) && errors.push(m.text()));
-  if (init) await page.addInitScript(init); await page.goto(url + hash); if (gl) await page.waitForSelector("html[data-ready]", { state: "attached", timeout: 30000 });
+  if (init) await page.addInitScript(init); if (sex) await page.addInitScript((sex) => { if (!localStorage.length) localStorage.setItem("anatomy-trainer-v1", JSON.stringify({ prefs: { sex } })); }, sex); await page.goto(url + hash); if (gl) await page.waitForSelector("html[data-ready]", { state: "attached", timeout: 30000 });
   return { page, ctx, done: async () => { assert.deepEqual(errors, []); await ctx.close(); } };
 }
 const text = (p, s) => p.locator(s).innerText(), state = (p) => p.evaluate(() => trainer.state());
@@ -15,7 +15,7 @@ const spot = (p, id) => p.evaluate((id) => { const V = viewer; for (const yaw of
 
 const tests = {
   async file() { // the single-file build opens straight from disk
-    const c = await browser.newContext(), p = await c.newPage(); await p.goto(new URL("../dist/index.html", import.meta.url).href); await p.waitForSelector("html[data-ready]", { state: "attached", timeout: 30000 }); await p.click(".item[data-id=heart]"); assert.match(await text(p, "#card h2"), /Heart/); await c.close();
+    const c = await browser.newContext(), p = await c.newPage(); await p.goto(new URL("../dist/index.html", import.meta.url).href); await p.waitForSelector("html[data-ready]", { state: "attached", timeout: 30000 }); await p.click(".item[data-id=heart]"); assert.match(await text(p, "#card h2"), /Heart/); await p.click("[data-sex=f]"); await p.waitForFunction(() => viewer.meshes.some((m) => m.part === "uterus")); await c.close();
   },
   async explore() {
     const { page: p, done } = await open(); assert.equal(await p.locator("#labels button").count() > 12, true, "labels on first view");
@@ -31,16 +31,17 @@ const tests = {
     const yaw = await p.evaluate(() => viewer.view.yaw); await p.mouse.move(400, 300); await p.mouse.down(); await p.mouse.move(520, 300, { steps: 4 }); await p.mouse.up(); assert.notEqual(await p.evaluate(() => viewer.view.yaw), yaw, "drag turns"); assert.equal(await text(p, "#card h2"), "der Magen", "drag does not select");
     await p.keyboard.press("Escape"); assert.equal(await p.locator("#card").isHidden(), true); await p.reload(); await p.waitForSelector("html[data-ready]", { state: "attached" }); assert.equal(await text(p, "h1"), "Anatomie", "language is remembered"); await done();
   },
-  async tapping() { // every part must be answerable in "find it", or be left out of it on purpose
-    const lost = [], out = []; await Promise.all(["organs", "bones", "muscles"].map(async (hash) => {
-      const { page: p, done } = await open({ hash: "#" + hash, width: 1000, height: 760 }); const r = await p.evaluate(() => { const V = viewer, bad = [], skipped = []; for (const q of PARTS.filter((q) => q.sys === V.sys)) { const f = trainer.findable(q.id); if (!f) { skipped.push(q.id); continue; } V.set({ deep: f.deep, marks: {}, ghost: false }); let ok = false; for (let k = 0; k < 8 && !ok; k++) { V.overview((k * Math.PI) / 4, true); ok = V.anchors().some((a) => a.part === q.id && V.pick(a.x, a.y, 4) === q.id); } if (!ok) bad.push(q.id); } return { bad, skipped }; });
-      lost.push(...r.bad); out.push(...r.skipped); await done(); })); console.log("   not asked by tapping:", out.join(", ") || "none"); assert.deepEqual(lost, []); assert(out.length < 6);
-  },
+  tapping: () => tapping("m"), tappingWoman: () => tapping("f"),
   quizRight: () => play([["name", "en"], ["translate", "de"], ["write", "de"]]),
-  quizFind: () => play([["find", "en"]]),
+  quizFind: () => play([["find", "en"]]), quizWoman: () => play([["find", "de"], ["name", "en"]], "f"),
 };
-async function play(rounds) {
-    const { page: p, done } = await open(); await p.click("#tab-quiz");
+async function tapping(sex) { // every part must be answerable in "find it", or be left out of it on purpose
+    const lost = [], out = []; await Promise.all(["organs", "bones", "muscles"].map(async (hash) => {
+      const { page: p, done } = await open({ sex, hash: "#" + hash, width: 1000, height: 760 }); const r = await p.evaluate(() => { const V = viewer, bad = [], skipped = []; for (const q of PARTS.filter((q) => q.sys === V.sys && (!q.sex || q.sex === trainer.state().sex))) { const f = trainer.findable(q.id); if (!f) { skipped.push(q.id); continue; } V.set({ deep: f.deep, marks: {}, ghost: false }); let ok = false; for (let k = 0; k < 8 && !ok; k++) { V.overview((k * Math.PI) / 4, true); ok = V.anchors().some((a) => a.part === q.id && V.pick(a.x, a.y, 4) === q.id); } if (!ok) bad.push(q.id); } return { bad, skipped }; });
+      lost.push(...r.bad); out.push(...r.skipped); await done(); })); console.log("   not asked by tapping:", out.join(", ") || "none"); assert.deepEqual(lost, []); assert(out.length < 6);
+  }
+async function play(rounds, sex) {
+    const { page: p, done } = await open({ sex }); await p.click("#tab-quiz");
     for (const [type, lang] of rounds) {
       await p.click(`[data-lang=${lang}]`); await p.click(`label:has(#qtype-${type})`); await p.click("#start");
       for (let i = 0; i < 10; i++) {
@@ -72,6 +73,20 @@ Object.assign(tests, {
       for (const l of ["en", "de"]) { await p.click(`[data-lang=${l}]`); for (const s of ["organ", "bone", "muscle"]) { await p.click(`[data-sys=${s}]`); await wide(l + s); } await p.evaluate(() => { document.querySelector(".item[data-id=externaloblique]").click(); }); await wide(l + " card"); assert.equal(await p.locator("#card h2").isVisible(), true);
         await p.click("#tab-quiz"); await wide(l + " setup"); await p.click("label:has(#qtype-name)"); await p.click("#start"); await wide(l + " question"); for (const o of await p.locator(".opt").all()) assert.equal(await o.isVisible(), true); const st = await p.locator("#stage").boundingBox(); assert(st.height > 140, `stage ${st.height}`); await p.click("#skip"); await wide(l + " answer"); await p.click("#next", { timeout: 3000 }); await p.click("#tab-explore"); }
       await done(); }));
+  },
+  async bodies() { // switching between the woman and the man
+    const has = (p, id) => p.waitForFunction((id) => viewer.meshes.some((m) => m.part === id), id, { timeout: 30000 }), names = (p) => p.locator("#list .item").evaluateAll((a) => a.map((e) => e.dataset.id)), on = (p, s) => p.getAttribute(`[data-sex=${s}]`, "aria-pressed");
+    const { page: p, done } = await open(); assert.equal(await on(p, "m"), "true"); assert((await names(p)).includes("prostate") && !(await names(p)).includes("uterus")); await p.fill("#search", "uterus"); assert(!(await names(p)).includes("uterus")); await p.fill("#search", "");
+    await p.click(".item[data-id=liver]"); await p.click("[data-sex=f]"); await has(p, "uterus"); assert.equal(await text(p, "#card h2"), "Liver", "a shared part stays selected"); assert.equal(await p.evaluate(() => viewer.meshes.some((m) => m.part === "prostate")), false); assert.equal(await p.evaluate(() => viewer.marks.liver), "sel"); assert.match(await text(p, "#note"), /real woman/);
+    await p.click("[data-lang=de]"); assert.deepEqual(await p.locator("#sexes button").allInnerTexts(), ["Frau", "Mann"]); await p.fill("#search", "eileiter"); assert.deepEqual(await names(p), ["tube"]); await p.fill("#search", "eierst"); assert.deepEqual(await names(p), ["ovary"]); await p.click(".item[data-id=ovary]"); assert.equal(await text(p, "#card h2"), "der Eierstock"); assert.equal(await text(p, "#card .other"), "Ovary"); await p.fill("#search", ""); await p.click(".item[data-id=uterus]"); assert.equal(await text(p, "#card h2"), "die Gebärmutter");
+    const at = await spot(p, "breast"); assert(at); await p.mouse.click(...at); assert.equal(await text(p, "#card h2"), "die Brustdrüse"); await p.click("[data-sex=m]"); await has(p, "prostate"); assert.equal(await p.locator("#card").isHidden(), true, "a part the other body lacks is deselected");
+    await p.evaluate(() => { for (const s of ["f", "m", "f"]) document.querySelector(`[data-sex=${s}]`).click(); }); await has(p, "uterus"); assert.equal(await on(p, "f"), "true"); await p.waitForTimeout(300); assert.equal(await p.locator("#load").isHidden(), true);
+    await p.click("#tab-quiz"); assert.equal(await p.locator("#sexes").isVisible(), true); await p.click("#start"); assert.equal(await p.locator("#sexes").isHidden(), true, "no switching inside a round"); assert(!(await state(p)).Q.queue.some((id) => ["prostate", "testis"].includes(id)));
+    await p.reload(); await p.waitForSelector("html[data-ready]", { state: "attached" }); assert.equal(await on(p, "f"), "true", "the body is remembered"); await has(p, "uterus"); await done();
+    // a failed download leaves the old body in place and says so
+    const q = await open(); await q.page.route("**/meshes-female.json", (r) => r.fulfill({ status: 500, body: "" })); await q.page.click("[data-sex=f]"); await q.page.waitForFunction(() => document.querySelector("[data-sex=m]").getAttribute("aria-pressed") === "true" && document.querySelector("#load").hidden); assert.equal(await q.page.evaluate(() => viewer.meshes.length > 100), true); await q.page.unroute("**/meshes-female.json"); await q.page.click("[data-sex=f]"); await has(q.page, "uterus"); await q.ctx.close();
+    // labels keep clear of the switch and the controls
+    await Promise.all([[1280, 800], [390, 780]].map(async ([width, height]) => { const r = await open({ width, height, sex: "f" }); for (const s of ["organ", "bone", "muscle"]) { await r.page.click(`[data-sys=${s}]`); await r.page.waitForTimeout(500); assert.deepEqual(await r.page.evaluate(() => { const b = document.querySelector("#sexes").getBoundingClientRect(); return [...document.querySelectorAll("#labels button")].filter((e) => { const a = e.getBoundingClientRect(); return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; }).map((e) => e.textContent); }), [], `${width} ${s}`); } await r.done(); }));
   },
   async noWebGL() {
     const { page: p, done } = await open({ gl: false, locale: "de-DE", init: () => { HTMLCanvasElement.prototype.getContext = () => null; } }).catch((e) => { throw e; }); await p.waitForFunction(() => /WebGL/.test(document.querySelector("#load").textContent)); assert.equal(await text(p, "h1"), "Anatomie", "German browser starts in German");
