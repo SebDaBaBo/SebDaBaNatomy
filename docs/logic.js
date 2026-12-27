@@ -3,11 +3,11 @@ const Logic = (() => {
   const DAY = 864e5, WAIT = [0, 0, 1, 3, 7, 21], KNOWN = 3; // days until a part in box n is due again
   const ART = { m: "der", f: "die", n: "das", p: "die" };
 
-  /* "Großer Brustmuskel" -> "der große Brustmuskel" (weak adjective ending after the article) */
+  /* "Großer Brustmuskel" -> "der große Brustmuskel", "Verlängertes Mark" -> "das verlängerte Mark" (weak adjective ending after the article) */
   function withArticle(part, lang) {
     if (lang !== "de") return part.name.en;
     const w = part.name.de.split(" ");
-    return [ART[part.g], ...w.map((x, i) => (i < w.length - 1 && /er$/.test(x) ? x[0].toLowerCase() + x.slice(1, -1) : x))].join(" ");
+    return [ART[part.g], ...w.map((x, i) => (i < w.length - 1 && /e[rs]?$/.test(x) ? x[0].toLowerCase() + x.slice(1).replace(/[rs]$/, "") : x))].join(" ");
   }
   const norm = (s) => s.toLowerCase().normalize("NFC").replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\([^)]*\)/g, " ").trim()
@@ -31,7 +31,7 @@ const Logic = (() => {
     if (answers(part, lang).includes(s)) return "exact";
     const d = Math.min(...answers(part, lang).map((a) => (distance(s, a) <= slack(a.length) ? distance(s, a) : 99)));
     if (d === 99) return "wrong";
-    return all.some((p) => p !== part && best(p) <= d) ? "wrong" : "close";
+    return all.some((p) => p !== part && p.name[lang] !== part.name[lang] && best(p) <= d) ? "wrong" : "close";
   }
 
   const rec = (progress, lang, id) => progress[lang + ":" + id] || { b: 0, t: 0, n: 0 };
@@ -64,7 +64,8 @@ const Logic = (() => {
   /* "auto" gets harder as a part becomes familiar */
   const kind = (type, box) => (type === "auto" ? ["name", "find", "translate", "write", "write", "write"][box] : type);
   function options(part, all, lang, rng = Math.random) {
-    const same = all.filter((p) => p !== part && p.sys === part.sys && p.name[lang] !== part.name[lang]);
+    // a fold is never offered next to the lobe it belongs to: both would be right
+    const same = all.filter((p) => p !== part && p.sys === part.sys && !p.of?.includes(part.id) && !part.of?.includes(p.id) && p.name[lang] !== part.name[lang]);
     const near = shuffle(same.filter((p) => p.grp === part.grp), rng), far = shuffle(same.filter((p) => p.grp !== part.grp), rng);
     return shuffle([part, ...[...near.slice(0, 2), ...far, ...near.slice(2)].slice(0, 3)], rng).map((p) => p.id);
   }

@@ -1,5 +1,6 @@
 /* What the app teaches. One line per part:
-   id | group | level (1 basics, 2 more) | s = surface only, i = deep only, f = only the woman, m = only the man | English | German | m f n p(lural) | Latin | English synonyms | German synonyms | fact EN | fact DE */
+   id | group | level (1 basics, 2 more) | s = surface only, i = deep only, f = only the woman, m = only the man;
+   brain: 0 lobes, 1 folds, 2 deep = the layers it shows in, h = best seen with the brain cut in half | English | German | m f n p(lural) | Latin | English synonyms | German synonyms | fact EN | fact DE */
 const GROUPS = {
   nerve: ["organ", "Brain and senses", "Gehirn und Sinne"],
   breath: ["organ", "Breathing", "Atmung"],
@@ -18,6 +19,19 @@ const GROUPS = {
   arm: ["muscle", "Arm", "Arm"],
   thigh: ["muscle", "Hip and thigh", "Hüfte und Oberschenkel"],
   calf: ["muscle", "Lower leg", "Unterschenkel"],
+  lobe: ["brain", "Lobes", "Hirnlappen"],
+  gyrfront: ["brain", "Folds of the frontal lobe", "Windungen des Stirnlappens"],
+  gyrpar: ["brain", "Folds of the parietal lobe", "Windungen des Scheitellappens"],
+  gyrtemp: ["brain", "Folds of the temporal and limbic lobes", "Windungen von Schläfen- und limbischem Lappen"],
+  core: ["brain", "Deep in the cerebrum", "Tief im Großhirn"],
+  between: ["brain", "Around the thalamus", "Zwischenhirn"],
+  stem: ["brain", "Brainstem and cerebellum", "Hirnstamm und Kleinhirn"],
+  fluid: ["brain", "Fluid chambers", "Hirnkammern"],
+};
+/* lobes have no mesh of their own: the viewer joins them from their folds */
+const LOBES = {
+  lobefrontal: ["gyrusprecentral", "gyrussupfrontal", "gyrusmidfrontal", "gyrusinffrontal", "gyrusorbital"], lobeparietal: ["gyruspostcentral", "gyrussupparietal", "gyrussupramarginal", "gyrusangular"],
+  lobetemporal: ["gyrussuptemporal", "gyrusmidtemporal", "gyrusinftemporal", "gyrusfusiform"], lobelimbic: ["gyruscingulate", "gyrusparahippo"],
 };
 
 const PARTS = `
@@ -141,10 +155,51 @@ achilles|calf|1||Achilles tendon|Achillessehne|f|Tendo calcaneus|calcaneal tendo
 tibialisanterior|calf|1||Tibialis anterior|Vorderer Schienbeinmuskel|m|M. tibialis anterior|shin muscle|Schienbeinmuskel|Lifts the foot so the toes do not drag when you walk.|Hebt den Fuß, damit die Zehen beim Gehen nicht schleifen.
 fibularis|calf|2||Fibularis muscles|Wadenbeinmuskeln|p|Mm. fibulares|fibularis;peroneal muscles;peroneals;fibularis longus|Wadenbeinmuskel;Peroneusmuskeln|Two muscles on the outer calf that lift the outer edge of the foot.|Zwei Muskeln an der Außenseite der Wade, die den äußeren Fußrand heben.
 toeextensors|calf|2||Toe extensors|Zehenstrecker|p|Mm. extensores digitorum et hallucis longi|extensor digitorum longus;extensors of the toes||Lift the toes. Their tendons show on the top of the foot.|Heben die Zehen. Ihre Sehnen sieht man auf dem Fußrücken.
+lobefrontal|lobe|1|0|Frontal lobe|Stirnlappen|m|Lobus frontalis||Frontallappen|Plans, decides and starts movements. It also shapes personality.|Plant, entscheidet und startet Bewegungen. Er prägt auch die Persönlichkeit.
+lobeparietal|lobe|1|0|Parietal lobe|Scheitellappen|m|Lobus parietalis||Parietallappen|Processes touch and the sense of where your body is in space.|Verarbeitet Berührung und das Gefühl dafür, wo sich der Körper im Raum befindet.
+lobetemporal|lobe|1|0|Temporal lobe|Schläfenlappen|m|Lobus temporalis||Temporallappen|Handles hearing, language and memory.|Zuständig für Hören, Sprache und Gedächtnis.
+lobeoccipital|lobe|1|01|Occipital lobe|Hinterhauptslappen|m|Lobus occipitalis|visual cortex|Hinterhauptlappen;Okzipitallappen;Sehrinde|Works out what the eyes see.|Wertet aus, was die Augen sehen.
+lobelimbic|lobe|2|0h|Limbic lobe|Limbischer Lappen|m|Lobus limbicus|||A ring of cortex around the middle of the brain, involved in emotion and memory.|Ein Ring aus Hirnrinde um die Mitte des Gehirns, beteiligt an Gefühlen und Gedächtnis.
+insula|lobe|2|012|Insula|Inselrinde|f|Lobus insularis|insular cortex;insular lobe|Insel;Insellappen|Lies hidden in the fold between the frontal and temporal lobes. It senses taste, pain and the state of the body.|Liegt verborgen in der Furche zwischen Stirn- und Schläfenlappen. Sie verarbeitet Geschmack, Schmerz und den Zustand des Körpers.
+gyrusprecentral|gyrfront|1|1|Precentral gyrus|Vordere Zentralwindung|f|Gyrus precentralis|primary motor cortex;motor cortex|Gyrus praecentralis;Motorkortex;motorische Rinde|Sends the commands for movement to the muscles of the opposite side.|Sendet die Bewegungsbefehle an die Muskeln der Gegenseite.
+gyrussupfrontal|gyrfront|2|1|Superior frontal gyrus|Obere Stirnwindung|f|Gyrus frontalis superior|||Runs along the top of the frontal lobe. It helps plan movements and keep things in mind.|Verläuft oben am Stirnlappen. Sie hilft, Bewegungen zu planen und sich Dinge kurz zu merken.
+gyrusmidfrontal|gyrfront|2|1|Middle frontal gyrus|Mittlere Stirnwindung|f|Gyrus frontalis medius|||Keeps attention on a goal and juggles information.|Hält die Aufmerksamkeit auf einem Ziel und jongliert mit Informationen.
+gyrusinffrontal|gyrfront|1|1|Inferior frontal gyrus|Untere Stirnwindung|f|Gyrus frontalis inferior|Broca's area|Broca-Areal|On the left side it usually holds Broca's area, which is needed to speak.|Links liegt hier meist das Broca-Areal, das zum Sprechen gebraucht wird.
+gyrusorbital|gyrfront|2|1|Orbital gyri|Augenhöhlenwindungen|p|Gyri orbitales|orbitofrontal cortex|Orbitalwindungen;orbitofrontaler Kortex|Lie just above the eye sockets. They weigh rewards against risks.|Liegen direkt über den Augenhöhlen. Sie wägen Belohnung und Risiko ab.
+gyruspostcentral|gyrpar|1|1|Postcentral gyrus|Hintere Zentralwindung|f|Gyrus postcentralis|primary somatosensory cortex;somatosensory cortex|somatosensorische Rinde|Receives touch, temperature and pain from the opposite side of the body.|Empfängt Berührung, Temperatur und Schmerz von der Gegenseite des Körpers.
+gyrussupparietal|gyrpar|2|1|Superior parietal lobule|Oberes Scheitelläppchen|n|Lobulus parietalis superior||Oberer Parietallappen|Combines sight and touch to guide the hands. Its inner side is called the precuneus.|Verbindet Sehen und Fühlen, um die Hände zu lenken. Seine Innenseite heißt Precuneus.
+gyrussupramarginal|gyrpar|2|1|Supramarginal gyrus|Gyrus supramarginalis|m|Gyrus supramarginalis|||Helps link sounds to words and understand gestures.|Hilft, Laute mit Wörtern zu verbinden und Gesten zu verstehen.
+gyrusangular|gyrpar|2|1|Angular gyrus|Gyrus angularis|m|Gyrus angularis|||Links words, numbers and meaning when you read or count.|Verknüpft Wörter, Zahlen und Bedeutung beim Lesen und Rechnen.
+gyrussuptemporal|gyrtemp|1|1|Superior temporal gyrus|Obere Schläfenwindung|f|Gyrus temporalis superior|Wernicke's area;auditory cortex|Wernicke-Areal;Hörrinde|Processes sound. On the left its rear part usually holds Wernicke's area, which understands speech.|Verarbeitet Geräusche. Links liegt hinten meist das Wernicke-Areal, das Sprache versteht.
+gyrusmidtemporal|gyrtemp|2|1|Middle temporal gyrus|Mittlere Schläfenwindung|f|Gyrus temporalis medius|||Helps to grasp the meaning of words and to follow moving things.|Hilft, die Bedeutung von Wörtern zu erfassen und Bewegungen zu verfolgen.
+gyrusinftemporal|gyrtemp|2|1|Inferior temporal gyrus|Untere Schläfenwindung|f|Gyrus temporalis inferior|||Recognises objects by their shape and colour.|Erkennt Gegenstände an Form und Farbe.
+gyrusfusiform|gyrtemp|2|1|Fusiform gyrus|Spindelwindung|f|Gyrus fusiformis|||Recognises faces and written words. It lies on the underside of the brain.|Erkennt Gesichter und geschriebene Wörter. Sie liegt an der Unterseite des Gehirns.
+gyrusparahippo|gyrtemp|2|1h|Parahippocampal gyrus|Gyrus parahippocampalis|m|Gyrus parahippocampalis|||Lies next to the hippocampus and helps you remember places.|Liegt neben dem Hippocampus und hilft, sich Orte zu merken.
+gyruscingulate|gyrtemp|2|1h|Cingulate gyrus|Gürtelwindung|f|Gyrus cinguli|cingulate cortex|cingulärer Kortex|Curves over the corpus callosum. It takes part in emotion, pain and attention.|Zieht sich über den Balken. Sie ist an Gefühlen, Schmerz und Aufmerksamkeit beteiligt.
+callosum|core|1|012h|Corpus callosum|Balken|m|Corpus callosum||Hirnbalken|About 200 million nerve fibres that connect the two halves of the brain.|Rund 200 Millionen Nervenfasern, die beide Hirnhälften verbinden.
+caudate|core|2|012|Caudate nucleus|Schweifkern|m|Nucleus caudatus||Schwanzkern|A curved core deep in the brain. It helps to start and learn movements.|Ein gebogener Kern tief im Gehirn. Er hilft, Bewegungen zu starten und zu lernen.
+putamen|core|2|012|Putamen|Schalenkern|m|Putamen|||Wraps around the globus pallidus and smooths practised movements.|Umgibt das Pallidum und macht geübte Bewegungen flüssig.
+pallidum|core|2|012|Globus pallidus|Pallidum|n|Globus pallidus|pallidum|Bleicher Kern;Blasser Kern|Holds back unwanted movements. Its name means pale globe.|Bremst ungewollte Bewegungen. Der lateinische Name bedeutet blasse Kugel.
+hippocampus|core|1|012|Hippocampus|Hippocampus|m|Hippocampus||Hippokampus|Forms new memories. It is named after the seahorse because of its shape.|Bildet neue Erinnerungen. Er ist wegen seiner Form nach dem Seepferdchen benannt.
+amygdala|core|1|012|Amygdala|Mandelkern|m|Corpus amygdaloideum|amygdaloid body|Mandelkörper;Amygdala|Reacts to danger and links events with fear.|Reagiert auf Gefahr und verknüpft Erlebnisse mit Angst.
+fornix|core|2|012h|Fornix|Hirngewölbe|n|Fornix|||An arch of nerve fibres that carries signals from the hippocampus.|Ein Bogen aus Nervenfasern, der Signale aus dem Hippocampus weiterleitet.
+thalamus|between|1|012|Thalamus|Thalamus|m|Thalamus||Sehhügel|The relay station. Nearly all senses pass through it on the way to the cortex.|Die Schaltstelle. Fast alle Sinne laufen auf dem Weg zur Hirnrinde hier durch.
+hypothalamus|between|1|012h|Hypothalamus|Hypothalamus|m|Hypothalamus|||Controls body temperature, hunger, thirst and many hormones.|Steuert Körpertemperatur, Hunger, Durst und viele Hormone.
+pituitary|between|1|012h|Pituitary gland|Hirnanhangsdrüse|f|Hypophysis|pituitary;hypophysis|Hirnanhangdrüse;Hypophyse|A gland the size of a pea that directs other hormone glands.|Eine erbsengroße Drüse, die andere Hormondrüsen steuert.
+pineal|between|2|012h|Pineal gland|Zirbeldrüse|f|Glandula pinealis|pineal body|Epiphyse|Makes melatonin in the dark, the hormone that makes you sleepy.|Bildet im Dunkeln Melatonin, das Hormon, das müde macht.
+opticnerve|between|1|012|Optic nerve|Sehnerv|m|Nervus opticus|optic nerves;optic chiasm|Sehnerven;Sehnervenkreuzung|Carries the image from the eye. Behind the eyes the two nerves partly cross.|Leitet das Bild vom Auge weiter. Hinter den Augen kreuzen sich die beiden Nerven teilweise.
+midbrain|stem|1|012|Midbrain|Mittelhirn|n|Mesencephalon||Mesenzephalon|The top of the brainstem. It steers eye movements and reflexes to light and sound.|Der oberste Teil des Hirnstamms. Es steuert Augenbewegungen und Reflexe auf Licht und Geräusche.
+pons|stem|1|012|Pons|Brücke|f|Pons||Hirnbrücke|Connects the cerebrum with the cerebellum and helps to control breathing.|Verbindet Großhirn und Kleinhirn und hilft, die Atmung zu steuern.
+medulla|stem|1|012|Medulla oblongata|Verlängertes Mark|n|Medulla oblongata|medulla||Controls breathing, heartbeat and swallowing. Below it the spinal cord begins.|Steuert Atmung, Herzschlag und Schlucken. Darunter beginnt das Rückenmark.
+bcerebellum|stem|1|012|Cerebellum|Kleinhirn|n|Cerebellum|little brain||Fine-tunes balance, posture and movement.|Stimmt Gleichgewicht, Haltung und Bewegung fein ab.
+latventricle|fluid|2|012|Lateral ventricles|Seitenventrikel|p|Ventriculi laterales|lateral ventricle||Two curved chambers. Their fluid cushions the brain.|Zwei gebogene Kammern. Ihre Flüssigkeit polstert das Gehirn.
+thirdventricle|fluid|2|012h|Third ventricle|Dritter Ventrikel|m|Ventriculus tertius|||A narrow gap filled with fluid between the left and right thalamus.|Ein schmaler, mit Flüssigkeit gefüllter Spalt zwischen linkem und rechtem Thalamus.
+fourthventricle|fluid|2|012h|Fourth ventricle|Vierter Ventrikel|m|Ventriculus quartus|||Lies between brainstem and cerebellum. From here fluid flows out around the brain.|Liegt zwischen Hirnstamm und Kleinhirn. Von hier fließt die Flüssigkeit nach außen um das Gehirn.
 `.trim().split("\n").filter(Boolean).map((line) => {
   const [id, grp, lvl, sup, en, de, g, la, enAlt, deAlt, factEn, factDe] = line.split("|");
+  const sys = GROUPS[grp][0], digits = [...sup].filter((c) => /\d/.test(c)).map(Number), lv = sys === "brain" ? digits : sys === "bone" || sup.includes("s") ? [0] : sup.includes("i") ? [1] : [0, 1];
   const list = (s) => s.split(";").filter(Boolean);
-  return { id, grp, sys: GROUPS[grp][0], lvl: +lvl, sup: sup.includes("s"), inner: sup.includes("i"), sex: /[fm]/.exec(sup)?.[0] || "", g, la, name: { en, de }, alt: { en: list(enAlt), de: list(deAlt) }, fact: { en: factEn, de: factDe } };
+  return { id, grp, sys, lvl: +lvl, lv, half: sup.includes("h"), of: LOBES[id] || null, sex: /[fm]/.exec(sup)?.[0] || "", g, la, name: { en, de }, alt: { en: list(enAlt), de: list(deAlt) }, fact: { en: factEn, de: factDe } };
 });
 
-if (typeof module !== "undefined") module.exports = { PARTS, GROUPS };
+if (typeof module !== "undefined") module.exports = { PARTS, GROUPS, LOBES };

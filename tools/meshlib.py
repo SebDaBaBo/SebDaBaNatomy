@@ -32,3 +32,12 @@ def unpack(r):
     return np.array(r["lo"]) + q / 65535 * np.array(r["size"]), np.frombuffer(base64.b64decode(r["f"]), "<u4" if r["wide"] else "<u2").reshape(-1, 3).astype(np.int32)
 
 def write(path, rows): path.write_text("[\n" + ",\n".join(json.dumps(r, separators=(",", ":")) for r in rows) + "\n]\n")
+
+def read_stl(clone, i):
+    """one BodyParts3D mesh, fetched on demand from a blobless clone, y up and facing +z"""
+    import struct, subprocess
+    name = f"assets/BodyParts3D_data/stl/{i}.stl"; path = clone / name
+    if not path.exists(): subprocess.check_call(["git", "-C", clone, "-c", "gc.auto=0", "checkout", "-q", "HEAD", "--", name])
+    raw = path.read_bytes(); n = struct.unpack("<I", raw[80:84])[0]
+    v = np.frombuffer(raw, dtype=np.dtype([("n", "<3f4"), ("v", "<9f4"), ("a", "<u2")]), count=n, offset=84)["v"].reshape(-1, 3)
+    return clean(np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1), np.arange(len(v)).reshape(-1, 3))
